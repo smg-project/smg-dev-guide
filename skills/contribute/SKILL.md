@@ -1,6 +1,6 @@
 ---
 name: contribute
-description: Ship a change to the SMG repository. Use before committing, pushing or opening a PR, and when asked "am I ready to submit". Runs the whole pre-PR gate as one command (fmt, clippy, tests, pre-commit, Python/Go lanes, Cargo.lock, vocabulary, branch/commit rules) and names what CI will still run.
+description: Ship a change to SMG. Run the local gate before pushing, then verify the open PR's review comments, CI and functional tests on the latest commit. Use when asked to address comments, verify a PR or report readiness.
 ---
 
 # SMG Contribution Gate
@@ -26,6 +26,36 @@ The `python` row's harness unit tests (`python3 -m pytest -q --noconftest e2e_te
 The `hooks` row runs SMG's hooks over every file, the unit-test layout hook among them. A package that holds a `tests/unit` folder keeps no unit test under `src`. A package in mid-move, which says so by `tests/unit/MOVING.md`, may still hold the tests that have not moved. `skills/craft/structure.md` ("Where code and tests go") has the rule. One `pre-commit install` sets up the pre-commit, commit-msg and pre-push hooks.
 
 ## What CI and the review bots add
+
+### Verify an open PR
+
+After opening a PR and after every push, read inline conversations, whole-PR reviews
+and discussion comments. Check each finding against the current diff, including
+comments GitHub marks outdated. Fix valid findings and run the regression test.
+Reply with the commit and evidence, or explain a disagreement. Resolve a thread
+after its finding is addressed. Leave decisions that need a reviewer open.
+
+Run the changed behavior through its normal entry point. For image changes, use
+a build-only run of the intended source on each supported architecture. Respect
+any maintainer approval required for publishing. Pick a check that exercises
+the change, a functional Actions run, or a local test on the clean PR head.
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh" --pr <PR> --check '<workflow> / <job>'
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh" --pr <PR> --run <build-run-id> '<job> / <build step>'
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh" --pr <PR> --test <command> <args>
+```
+
+Use the authenticated GitHub CLI. Monitor pending checks, inspect failed job
+logs, fix the cause and repeat the verification on the new head. Read the run's
+steps or output to confirm it actually exercised the behavior. Report the head
+SHA and job URL or test result. A nonzero result keeps the PR pending. If only
+a maintainer review or merge remains, name it explicitly and leave it to them.
+This command reads GitHub state and never merges a PR or resolves a thread.
+When it lists discussion links, read the comments and review bodies, address
+their findings, then include the acknowledgment option and value it prints.
+A new head or edited discussion requires another read. Place the acknowledgment
+before a local test command.
 
 - CI's `rust-tests` runs each gateway integration shard a second time, with Grand Central placing the requests. The gate does not, so a gateway integration test must pass both ways.
 - To run that second pass, or the layout hook, alone: `SMG_TEST_GRAND_CENTRAL=on cargo test -p smg --test <binary>` (the test harness reads `SMG_TEST_GRAND_CENTRAL`) and `python3 scripts/check_unit_test_layout.py` (the hook `unit-test-layout`, one line a fault).
