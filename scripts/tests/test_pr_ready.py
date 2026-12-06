@@ -89,6 +89,17 @@ class ReadyTest(unittest.TestCase):
         self.checks.pop(0)
         self.assertTrue(self.verify(names=['Build / unit']))
 
+    def test_classic_status_does_not_hide_a_skipped_actions_job(self):
+        status = dict(self.check, workflow='', name='tooling')
+        job = dict(self.check, workflow='Build', name='tooling', bucket='skipping', state='SKIPPED')
+        self.checks = [status, job]
+        self.assertFalse(self.verify(names=['tooling']))
+        self.assertFalse(self.verify(names=['Build / tooling']))
+        self.checks = [dict(status, name='Build / tooling'), job]
+        self.assertFalse(self.verify(names=['Build / tooling']))
+        self.checks = [status]
+        self.assertTrue(self.verify(names=['tooling']))
+
     def test_reviews_conflicts_and_changing_heads(self):
         for changes in [dict(reviewDecision='CHANGES_REQUESTED'), dict(reviewDecision='REVIEW_REQUIRED'),
                         dict(mergeStateStatus='BLOCKED'), dict(mergeStateStatus='DIRTY'), dict(isDraft=True)]:
