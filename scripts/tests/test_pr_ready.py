@@ -79,6 +79,16 @@ class ReadyTest(unittest.TestCase):
         self.assertFalse(self.verify(names=['tooling']))
         self.assertTrue(self.verify(names=['PR tests / tooling']))
 
+    def test_qualified_check_takes_precedence_over_another_jobs_short_name(self):
+        self.checks = [
+            dict(self.check, workflow='Build', name='unit', bucket='skipping', state='SKIPPED'),
+            dict(self.check, workflow='Other', name='Build / unit'),
+        ]
+        self.assertFalse(self.verify(names=['Build / unit']))
+        self.assertTrue(self.verify(names=['Other / Build / unit']))
+        self.checks.pop(0)
+        self.assertTrue(self.verify(names=['Build / unit']))
+
     def test_reviews_conflicts_and_changing_heads(self):
         for changes in [dict(reviewDecision='CHANGES_REQUESTED'), dict(reviewDecision='REVIEW_REQUIRED'),
                         dict(mergeStateStatus='BLOCKED'), dict(mergeStateStatus='DIRTY'), dict(isDraft=True)]:
