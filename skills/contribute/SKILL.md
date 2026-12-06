@@ -52,6 +52,9 @@ steps or output to confirm it actually exercised the behavior. Report the head
 SHA and job URL or test result. A nonzero result keeps the PR pending. If only
 a maintainer review or merge remains, name it explicitly and leave it to them.
 This command reads GitHub state and never merges a PR or resolves a thread.
+For a scheduled or default-branch event that first runs after merge, track the
+first applicable run on the merged revision. Check its trigger, job and expected
+effect. A startup failure or a skipped job leaves that behavior unverified.
 When it lists discussion links, read the comments and review bodies, address
 their findings, then include the acknowledgment option and value it prints.
 A new head or edited discussion requires another read. Place the acknowledgment
