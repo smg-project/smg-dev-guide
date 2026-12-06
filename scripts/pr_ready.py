@@ -87,27 +87,27 @@ def verify(target, check_names, runs, test_command, acknowledged=None):
 
     check_args = ('pr', 'checks', url, '--json', 'workflow,name,bucket,state,link')
     checks = gh(*check_args)
-    passed = set()
+    passed = {}
+    qualified_names = set()
     names = {}
-    check_urls = {}
     for check in checks:
         label = f"{check['workflow']} / {check['name']}" if check['workflow'] else check['name']
+        qualified_names.add(label)
         names.setdefault(check['name'], set()).add(label)
         if check['bucket'] == 'pass' and check['state'] == 'SUCCESS':
-            passed.add(label)
-            check_urls[label] = check['link']
+            passed[label] = check['link']
         elif check['bucket'] not in ('pass', 'skipping'):
             problems.append(f"{check['bucket']}: {label} {check['link']}")
     if not passed and not (runs or test_command):
         problems.append('No passing CI checks on this revision')
     for name in check_names:
-        labels = names.get(name, {name})
+        labels = {name} if name in qualified_names else names.get(name, {name})
         if len(labels) > 1:
             problems.append('Ambiguous CI job name. Select workflow / job: ' + name)
-        elif not labels <= passed:
+        elif not labels.issubset(passed):
             problems.append('Selected check did not pass: ' + name)
         else:
-            print('Verified check:', name, check_urls[next(iter(labels))])
+            print('Verified check:', name, passed[next(iter(labels))])
 
     for run_id, required_step in runs:
         if not str(run_id).isdecimal():
