@@ -9,6 +9,11 @@ description: Review a pull request or diff in the SMG repository. Use for "revie
 
 ## Process
 
+For an author's follow-up, read the review threads, whole-PR reviews and
+discussion comments. Verify fixes against the current head, provide evidence
+in the thread and finish with the open-PR gate in `skills/contribute/SKILL.md`.
+Treat a pending build or an unresolved comment as outstanding work.
+
 ```
 FETCH   gh pr diff <number>   (or git diff <base>...HEAD)
 MAP     list changed files → match the table below → read every matched checklist (they hold the
