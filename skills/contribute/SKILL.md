@@ -62,7 +62,7 @@ before a local test command.
 
 - CI's `rust-tests` runs each gateway integration shard a second time, with Grand Central placing the requests. The gate does not, so a gateway integration test must pass both ways.
 - To run that second pass, or the layout hook, alone: `SMG_TEST_GRAND_CENTRAL=on cargo test -p smg --test <binary>` (the test harness reads `SMG_TEST_GRAND_CENTRAL`) and `python3 scripts/check_unit_test_layout.py` (the hook `unit-test-layout`, one line a fault).
-- Two review bots, Claude and Codex, review a pull request that a user with write access opens from a branch of the repository, drafts included. A pull request from a fork gets neither.
+- If you have write access, push your branch to `smg-project/smg` so Claude and Codex can review your PR, including drafts. A fork PR from an author with write access receives a warning. The hourly check closes it once the warning is seven days old if the author still has write access. Contributors without write access use forks.
 - A pull request that edits `.github/workflows/claude-code-review.yml` gets no automatic Claude review. The workflow must match its copy on `main`, so the action skips with a warning. A comment's run reads the workflow from `main`.
 - A pull request that changes only `.md` or `.lock` files at the repository's root starts neither bot by itself (`paths-ignore` in both workflows): ask with the comment below.
 - Each bot requests changes when it finds something 🔴 Important, and a later push that settles the findings lifts the request. `@claude review` or `@codex review` in a comment asks for a full review (`REVIEW.md`, "Bots").
