@@ -42,6 +42,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
+      checks: read
+      issues: read
+      pull-requests: read
+      statuses: read
     steps:
       - uses: actions/checkout@v7
 
@@ -60,6 +65,21 @@ jobs:
 
       - name: Test the gate's area mapping
         run: bash scripts/tests/lanes_test.sh
+
+      - name: Test the live PR gate
+        run: python3 -m unittest discover -s scripts/tests -p 'test_pr_ready.py'
+
+      - name: Verify GitHub reports this PR check as pending
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          status=0
+          bash scripts/gate.sh --pr "$PR_URL" --check 'Guide self-lint' > "$RUNNER_TEMP/pr-gate.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/pr-gate.log"
+          test "$status" = 1
+          grep -F 'pending: PR Checks / Guide self-lint' "$RUNNER_TEMP/pr-gate.log"
 
       - name: Lint the guide
         run: python3 scripts/lint_guide.py

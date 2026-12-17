@@ -4,6 +4,7 @@
 # reads a PASS/FAIL table, and fixes what failed instead of reciting the checks from memory.
 #
 # Usage: gate.sh [--fix] [--skip-tests] [--only STEPS] [--base REF] [--scope changed|workspace] [--dry-run]
+#        gate.sh --pr PR (--check JOB | --run ID 'JOB / STEP' | --test COMMAND [ARGS...])
 #   --fix         let rustfmt / ruff / pre-commit rewrite files instead of only checking
 #   --skip-tests  skip `cargo test` (fine while iterating; never for the last run before a push)
 #   --only STEPS  comma list from: fmt,clippy,test,hooks,python,go,lock,vocab,names,lanes   (default: all)
@@ -19,6 +20,11 @@ set -u
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib/detect_smg.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib/detect_smg.sh"
+
+if [ "${1:-}" = "--pr" ]; then
+  shift
+  exec python3 "$(guide_root)/scripts/pr_ready.py" "$@"
+fi
 
 fix=0; skip_tests=0; only=""; base="origin/main"; scope="changed"; dry=0
 while [ $# -gt 0 ]; do
