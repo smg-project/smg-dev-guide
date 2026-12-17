@@ -85,6 +85,7 @@ A unit test under a package's `tests/unit` maps as the source file it tests does
 - Conventional subject, DCO trailer matching the commit's author, no Claude/anthropic attribution trailer (CI rejects all three).
 - `#[expect(lint, reason = "...")]` not `#[allow]`; `tracing` not `println!`; `Uuid::now_v7`; HTTP clients from the crate's client factory, never `reqwest::Client::new`; `tokio::spawn` only for tasks that may die at shutdown, justified at the call site.
 - Vocabulary: sides, role, pool; never "leg" or a dispatch "arm" (`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_vocabulary.py" --diff` over the diff).
+- Comments that restate the code, tell history or pass a limit (`skills/craft/writing.md`, "Doc comments") are a 🟡 Nit; one that says something untrue is 🔴 Important.
 - The craft questions in `skills/craft/SKILL.md`: clones on the hot path, bounds on new buffers and maps, a second spelling of something already spelled once, a flag without its launcher and Helm parity.
 
 ## Architecture questions (3+ areas or new types)

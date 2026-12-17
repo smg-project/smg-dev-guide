@@ -1,6 +1,6 @@
 # Writing in SMG: vocabulary, names, commits, docs
 
-How SMG's maintainers write: one word per thing, names and commit subjects that state what holds, doc comments that define and promise, test names that read as sentences.
+How SMG's maintainers write: one word per thing, names and commit subjects that state what holds, short doc comments that define and promise, test names that read as sentences.
 Every rule cites the file (SMG at 176ce3ae, v1.13.0; smg-docs at a16e8ec) or the commit it was read from; where the repositories are silent, this page says so. A row whose file or rule changed since cites SMG at c75b44de.
 
 ## Vocabulary (use / avoid)
@@ -72,15 +72,63 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 
 ## Doc comments
 
-- A `//!` header opens with a one-line definition, "X: what it is", before any detail (first lines with a colon: 127 of 400 headers sampled): "Symphony: one parser for everything a model says." (`crates/symphony/src/lib.rs`:1); "Level-triggered worker reconciliation, shared by every discovery provider." (`crates/service_discovery/src/reconciler.rs`:1); "Each engine's own gRPC-proto surface over the same-host ZMQ engine wire." (`crates/engine_zmq_adapter/src/lib.rs`:1).
-- Then the why, with its issue: "# Why this exists (#1694)" and the failure it fixed (`model_gateway/src/server/health.rs`:5-12; code-style.md:273-283).
-- Sections are named for the question they answer and used once each ("# Drain semantics", "# The per-model section", "# Producers", "# Lanes"); generic "# Architecture" and "# Key Features" headers survive only in older modules (`crates/multimodal/src/vision/processors/`, `crates/tokenizer/src/cache/mod.rs`).
+The limits. SMG's `scripts/check_comment_limit.py` reads the `.rs` files of a change against its base; `CONTRIBUTING.md` states the same numbers.
+- Amount: at most 20 net new comment lines, plus 10 for every 100 net new code lines. A change of comments alone gets no exemption.
+- Length of a block the change adds or makes longer: 25 lines for a `//!` header, 12 for a `///`, 5 for a `//`. Fenced doctests, `// SAFETY:` comments and the `# Safety`, `# Errors` and `# Panics` sections do not count.
+- CI warns at first and blocks later; a maintainer's `comments-ok` label lets one pull request through. The gate's `comments` row fails over a limit now (`skills/contribute/SKILL.md`).
+
+Why: Rust comment lines on `main` went from 136,548 at v1.15.0 (16.8 per 100 code lines) to 397,371 at v1.16.0 (21.5), and merges put back about one line for every seven a trim removed.
+
+A comment earns its lines by saying what the code cannot: an invariant, a lock or ordering rule, a caller's duty, a unit, what it must agree with, a default the signature does not show, a reason the code cannot show.
+
+Cut:
+- what restates the code, and step-by-step narration of the lines below it;
+- history: "used to", "now", "before this change", issue and PR numbers told as a story (`git log` keeps it);
+- an explanation told twice: say it once, on its owner, and point there;
+- the design argument: it belongs in the PR body;
+- a doc on a test whose name already says it.
+
+How a comment reads:
+- A `//!` header opens with a one-line definition, "X: what it is": "Symphony: one parser for everything a model says." (`crates/symphony/src/lib.rs`:1). The reason the module exists follows only if the code cannot show it, as the failure it prevents, not the story of the fix. `model_gateway/src/server/health.rs`:5-12 is the older form: a "# Why this exists (#1694)" section on what the code "used to" do.
+- Sections only when a header needs them, each named for the question it answers and used once ("# Drain semantics", "# Lanes"); no generic "# Architecture" or "# Key Features".
 - Terms are defined in bold on first use: "A **terminal** is a spelling the model writes" (`crates/symphony/src/format.rs`:7-26).
-- Headers state promises and non-goals as plain negatives: "[`LanePool::enqueue`] never blocks and never drops" (`crates/kv_index/src/lane_pool.rs`:13); "Nothing here is specific to a provider" (`crates/service_discovery/src/reconciler.rs`:8); "Not k8s-specific, though Kubernetes is the motivating consumer" (`model_gateway/src/server/health.rs`:2-3); "Admission is a *claim*, not a look" (`model_gateway/src/routers/common/pd_admission.rs`:20); "Neither owns the translation; this crate does." (engine_zmq_adapter lib.rs:16).
+- Promises and non-goals are plain negatives: "[`LanePool::enqueue`] never blocks and never drops" (`crates/kv_index/src/lane_pool.rs`:13); "Admission is a *claim*, not a look" (`model_gateway/src/routers/common/pd_admission.rs`:20).
 - Public items are linked, [`Event`]; private items are written as code spans, because `RUSTDOCFLAGS='-D warnings' cargo doc --workspace` runs in CI (`scripts/ci_rust_tests.sh`:220-222; 5be8993a, 9d4c792a).
-- A `///` is a sentence saying what the item is and the invariant it keeps: "Only the first of [`Self::settle_success`], [`Self::close_reserved_only`], or `Self::abandon_if_open` takes effect; later calls are no-ops" (`model_gateway/src/rate_limit/reservation.rs`:24-28). `# Arguments` (44) and `# Returns` (21) sections are the older form, in 26 files among 67,623 `///` lines (code-style.md:287-298).
-- Inline comments say why, not what (code-style.md:300-316); a silenced lint carries `reason = "..."` (code-style.md:74-86; `clippy.toml`:7-15).
-- One idea per sentence: a header sentence that chains four clauses with semicolons is four sentences or a list, a second parenthesis is a sentence of its own, and a number comes with its baseline ("39 ms on eight threads instead of 251 ms"). The same rules took the v1.14.0 release page from 275 semicolons to 7 (`release-notes.md`).
+- A `///` is a sentence saying what the item is and the invariant it keeps: "Only the first of [`Self::settle_success`], [`Self::close_reserved_only`], or `Self::abandon_if_open` takes effect; later calls are no-ops" (`model_gateway/src/rate_limit/reservation.rs`:24-28). No `# Arguments` or `# Returns` sections.
+- A silenced lint carries `reason = "..."` (code-style.md:74-86; `clippy.toml`:7-15).
+- One idea per sentence, and a number with its baseline ("39 ms on eight threads instead of 251 ms").
+
+Before and after, from SMG's trims:
+
+Speculation and history out, the fact in (`crates/worker/src/load/capacity.rs`; e0a29025):
+```rust
+// before
+/// Configuration for the WorkerCapacity tracker.
+///
+/// Built once at gateway startup from CLI flags. None of the fields
+/// change at runtime (use a future `ArcSwap<Settings>` if hot-reload
+/// is ever needed).
+// after
+/// Configuration of the `WorkerCapacity` tracker. No field changes at runtime:
+/// `spawn` takes the settings by value.
+```
+
+Told once, on its owner: `spawn` repeated the type's lifecycle paragraph and now points to it (same file and commit):
+```rust
+// before
+/// Construct a `WorkerCapacity`, compute the initial value
+/// synchronously, and spawn the supervised event-loop task.
+///
+/// The task holds only `Weak` references to the registry and tracker
+/// (and an owned copy of the settings). When the caller drops their
+/// last `Arc<WorkerCapacity>` or the registry is dropped, the task
+/// exits on the next iteration — no Arc cycle.
+// after
+/// Construct a `WorkerCapacity`, compute the initial value synchronously
+/// (so `current()` is valid at once), and spawn the supervised event-loop
+/// task. The task keeps an owned copy of the settings; see the type for
+/// its exit.
+```
 
 ## Tests
 
@@ -110,7 +158,7 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 1. Does any new name, comment, log line or test say "leg" (or "arm") where side, role, pool or worker is meant?
 2. Does the PR title read as the squash commit on `main`: the right type, a lowercase scope, a sentence stating what now holds?
 3. Does the Test Plan name scenarios a reviewer can reproduce, and does the gate output appear rather than a claim about it?
-4. Does a new module's `//!` say in its first line what it is and then why it exists, with private items as code spans and no header a generic module could carry?
+4. Does each new comment stay within the limits, say what the code cannot, and tell no history? Does a new `//!` say in its first line what it is, with private items as code spans?
 5. Does each test name state the behaviour and its condition, and does each assertion message state the expectation?
 6. Does each review reply say what changed and where, or only "Fixed!"?
 7. Does the PR body carry a `## Release note` sentence a release author can paste as it stands (or `none` with the reason), with its number beside the baseline and each flag named once?
