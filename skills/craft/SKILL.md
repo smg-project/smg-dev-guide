@@ -15,6 +15,7 @@ The house style is not taste: each rule below names what breaks when it is skipp
 4. **Spell it once.** A closed enum gets every arm and no wildcard; a table is written from one list (`tables!`); a surface that exists in two places is pinned by a parity test (CLI ↔ launcher ↔ Helm, registry ↔ README); glue is re-exported, not copied. (`structure.md`)
 5. **An operator-facing surface is designed, not added.** A flag has a group, a typed parser, a default and a disabling zero, an alias when renamed, a validation error that names field, value and reason, and its launcher and chart twins; a metric has the `smg_` prefix and a unit suffix; a shed carries `Retry-After`. (`interface.md`)
 6. **Prose states facts.** Commit subjects say what changed and why in a full sentence; doc comments state what a module promises; test names read as sentences; no generated-sounding filler ("robust", "seamless", "leverage"). (`writing.md`; `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_vocabulary.py" --diff` over your diff)
+7. **Comments are capped.** A change adds at most 20 net new comment lines plus 10 per 100 net new code lines; a `//!` block stays within 25 lines, a `///` within 12, a `//` within 5. A comment says what the code cannot (an invariant, a duty, a unit, a reason), never what the code says or how it came to be. (`writing.md`, "Doc comments", holds the rules and the exceptions.)
 
 ## Read when
 
@@ -29,4 +30,5 @@ The house style is not taste: each rule below names what breaks when it is skipp
 ## Before you push
 
 - `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_vocabulary.py" --diff < <(git diff origin/main...HEAD)` and `--commits origin/main..HEAD`: zero error-level hits (the gate's `vocab` row runs both).
+- `python3 scripts/check_comment_limit.py origin/main` in the SMG checkout: exit 0, unless a maintainer has put `comments-ok` on the pull request (the gate's `comments` row runs it).
 - The review questions at the end of each reference, applied to your own diff.
