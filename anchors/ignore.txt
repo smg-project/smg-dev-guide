@@ -37,6 +37,7 @@ top
 summary
 format
 
-# --- the comment-limit check: newer than the pin; drop these at the resync that pins a commit holding it ---
+# --- newer than the pin; drop these at the resync that pins a commit holding them ---
+crates/grand_central/src/service/controller/workers/worker_objects/load_monitor\.rs  # map: the load monitor, moved after the pin
 scripts/check_comment_limit\.py  # craft, contribute: SMG's check of the comment limits; the gate skips without it
 comments-ok                      # craft writing.md: the maintainers' label that lets one pull request pass the check
