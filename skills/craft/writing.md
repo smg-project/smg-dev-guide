@@ -73,8 +73,8 @@ Spelling is checked by codespell with a short allow list; a token cut on purpose
 ## Doc comments
 
 The limits. SMG's `scripts/check_comment_limit.py` reads the `.rs` files of a change against its base; `CONTRIBUTING.md` states the same numbers.
-- Amount: at most 20 net new comment lines, plus 10 for every 100 net new code lines. A change of comments alone gets no exemption.
-- Length of a block the change adds or makes longer: 25 lines for a `//!` header, 12 for a `///`, 5 for a `//`. Fenced doctests, `// SAFETY:` comments and the `# Safety`, `# Errors` and `# Panics` sections do not count.
+- Amount: at most 5 net new comment lines, plus 5 for every 100 net new code lines. A change of comments alone gets no exemption.
+- Length of a block the change adds or makes longer: 8 lines for a `//!` header, 5 for a `///`, 3 for a `//`. Fenced doctests, `// SAFETY:` comments and the `# Safety`, `# Errors` and `# Panics` sections do not count.
 - CI warns at first and blocks later; a maintainer's `comments-ok` label lets one pull request through. The gate's `comments` row fails over a limit now (`skills/contribute/SKILL.md`).
 
 Why: Rust comment lines on `main` went from 136,548 at v1.15.0 (16.8 per 100 code lines) to 397,371 at v1.16.0 (21.5), and merges put back about one line for every seven a trim removed.
