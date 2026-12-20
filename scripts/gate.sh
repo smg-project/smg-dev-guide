@@ -6,7 +6,7 @@
 # Usage: gate.sh [--fix] [--skip-tests] [--only STEPS] [--base REF] [--scope changed|workspace] [--dry-run]
 #   --fix         let rustfmt / ruff / pre-commit rewrite files instead of only checking
 #   --skip-tests  skip `cargo test` (fine while iterating; never for the last run before a push)
-#   --only STEPS  comma list from: fmt,clippy,test,hooks,python,go,lock,vocab,names,lanes   (default: all)
+#   --only STEPS  comma list from: fmt,clippy,test,hooks,python,go,lock,vocab,comments,names,lanes   (default: all)
 #   --base REF    base for change detection and commit checks (default: origin/main)
 #   --scope       changed (default): clippy and test run on the crates the diff touches (`-p` per crate, derived by
 #                 scripts/crate_scope.py; a workspace-level file widens it); workspace: every crate, what CI runs
@@ -231,7 +231,17 @@ if want vocab; then
   else skip vocab "no merge base or python3"; fi
 fi
 
-# 9. names -------------------------------------------------------------------------------------
+# 9. comments ----------------------------------------------------------------------------------
+# SMG's own check of the comment limits (skills/craft/writing.md, "Doc comments"). CI warns at first; the gate
+# fails over a limit, since it runs for the author before the push.
+if want comments; then
+  if [ ! -f scripts/check_comment_limit.py ]; then skip comments "this checkout has no scripts/check_comment_limit.py (a branch older than the check): comment limits not checked"
+  elif [ -z "$merge_base" ] || ! need python3; then skip comments "no merge base with $base or no python3"
+  else run comments "comment limits against $base (net new comment lines, block lengths)" python3 scripts/check_comment_limit.py "$merge_base"
+  fi
+fi
+
+# 10. names ------------------------------------------------------------------------------------
 if want names; then
   branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
   if [ "$dry" = 1 ]; then printf '%-8s branch/commit/PR-title rules from data/rules.json (no command; checked in-script)\n' names; else
@@ -263,7 +273,7 @@ if want names; then
   fi
 fi
 
-# 10. lanes ------------------------------------------------------------------------------------
+# 11. lanes ------------------------------------------------------------------------------------
 if want lanes && [ "$dry" = 0 ] && command -v python3 >/dev/null 2>&1; then
   # the paths go in on stdin, one per line (`-`): xargs would read a quote character in a path as shell quoting
   lanes_out="$([ -n "$changed" ] && printf '%s\n' "$changed" | python3 "$guide/scripts/lanes.py" - 2>/dev/null | tail -3 | tr '\n' ' ')"
