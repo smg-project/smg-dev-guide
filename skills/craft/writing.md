@@ -81,6 +81,8 @@ Why: Rust comment lines on `main` went from 136,548 at v1.15.0 (16.8 per 100 cod
 
 A comment earns its lines by saying what the code cannot: an invariant, a lock or ordering rule, a caller's duty, a unit, what it must agree with, a default the signature does not show, a reason the code cannot show.
 
+A public function, type, trait method or constant has a doc of one sentence saying what it is, unless its name says as much. A clean-up keeps that sentence and cuts what stands after it: rustdoc readers and editors show it, and the code beside it is not in their view.
+
 Cut:
 - what restates the code, and step-by-step narration of the lines below it;
 - history: "used to", "now", "before this change", issue and PR numbers told as a story (`git log` keeps it);
