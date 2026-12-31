@@ -64,9 +64,9 @@ Verify: `cargo check -p smg` → an undeclared field is a runtime no-op, so chec
 
 ### 6. Log through `tracing`
 
-File: `model_gateway/src/observability/logging.rs` — Do: `info!(worker_url = %url, model_id = %id, "Worker registered")`, `warn!(error = %e, "Health check failed")`; never `println!`/`eprintln!` (`print_stdout`/`print_stderr` are `warn` in the workspace `Cargo.toml`). Probe routes (`/health`, `/readiness`, `/liveness`) call `server/health.rs::mark_probe`, which attaches the `ProbeResponse` marker so `ResponseLogger` (`middleware/logging.rs`) logs them at DEBUG. Targets are module paths under the `smg` crate, and a set `RUST_LOG` replaces the workspace filter (`init_logging`/`build_workspace_filter`), so include a base level: `RUST_LOG=info,smg::policies=debug cargo run -p smg --bin smg -- <args>`; `--bin smg` is required (bins `smg` and `amg`, no `default-run`). Routing decisions log at DEBUG from `policies/registry.rs` ("Sticky routing decision") and `policies/cache_aware.rs::log_tree_decision` ("Cache-aware selection").
+File: `model_gateway/src/observability/logging.rs` — Do: `info!(worker_url = %url, model_id = %id, "Worker registered")`, `warn!(error = %LogStatus(&status), "Engine refused the request")` (`routers/grpc/utils/tonic_ext.rs`: a gRPC status without the engine's text); never `println!`/`eprintln!` (`print_stdout`/`print_stderr` are `warn` in the workspace `Cargo.toml`). Probe routes (`/health`, `/readiness`, `/liveness`) call `server/health.rs::mark_probe`, which attaches the `ProbeResponse` marker so `ResponseLogger` (`middleware/logging.rs`) logs them at DEBUG. Targets are module paths under the `smg` crate, and a set `RUST_LOG` replaces the workspace filter (`init_logging`/`build_workspace_filter`), so include a base level: `RUST_LOG=info,smg::policies=debug cargo run -p smg --bin smg -- <args>`; `--bin smg` is required (bins `smg` and `amg`, no `default-run`). Routing decisions log at DEBUG from `policies/registry.rs` ("Sticky routing decision") and `policies/cache_aware.rs::log_tree_decision` ("Cache-aware selection").
 Verify: `cargo clippy -p smg -- -D warnings` → no print lints.
-Trap: a new probe route without `mark_probe` floods ERROR with its 503 once per poll.
+Trap: a new probe route without `mark_probe` floods ERROR with its 503 once per poll. `warn!(error = %e, ...)` on a request's path can log a user's prompt: see the rule on request content below.
 
 ### 7. Register a control-plane route
 
@@ -87,5 +87,6 @@ Run `smg:contribute`.
 
 - `intern_string()` for server-controlled label values only; client-controlled ones go through the bounded `Metrics::interned_model_label` (capped, then `"other"`).
 - `tracing` crate only, no `println!`; structured fields on spans and events, not string interpolation.
+- Request content (prompts, answers, token IDs, tool arguments and results, media and their URLs, schemas, stop strings) is logged at DEBUG or TRACE only, and so is the error text of an engine, a provider or a library on a request's path, which can quote it. INFO and above say what finds the fault: the status, the kind of error, lengths, the request ID, the model, the worker. A credential is logged at no level.
 - In-flight tracking uses `GaugeHistogramVec` (`observability/gauge_histogram.rs`), not a hand-rolled gauge pair.
 - Histograms record seconds (`as_secs_f64()`), never milliseconds.
